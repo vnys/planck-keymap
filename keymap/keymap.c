@@ -30,20 +30,9 @@ enum layers { _BASE, _NUM, _TYPO, _FN, _ADJUST };
 #define TY_LCBR S(A(KC_8))     // {
 #define TY_RCBR S(A(KC_9))     // }
 
-// Home row mods: Control on A/Ø, Option on S/L, Command on D/K, Shift on F/J
-#define HM_A LCTL_T(KC_A)
-#define HM_S LALT_T(KC_S)
-#define HM_D LGUI_T(KC_D)
-#define HM_F LSFT_T(KC_F)
-#define HM_J RSFT_T(KC_J)
-#define HM_K RGUI_T(KC_K)
-#define HM_L RALT_T(KC_L)
-#define HM_OSTR RCTL_T(NO_OSTR)
-
 // macOS screenshot of a selection to the clipboard: Control+Shift+Command+4
 #define MAC_SHOT C(SGUI(KC_4))
 #define MAC_PSTE G(KC_V) // Command+V
-#define MAC_COPY G(KC_C) // Command+C
 
 // Angle brackets on the Typo layer
 #define TY_LABK NO_LABK     // <
@@ -60,8 +49,8 @@ enum custom_keycodes { TY_QUO_L = SAFE_RANGE, TY_QUO_R, APP_NEXT };
 #define FN      MO(_FN)
 
 const uint16_t PROGMEM io_combo[]   = {KC_I, KC_O, COMBO_END};
-const uint16_t PROGMEM kl_combo[]   = {HM_K, HM_L, COMBO_END};
-const uint16_t PROGMEM sd_combo[]   = {HM_S, HM_D, COMBO_END};
+const uint16_t PROGMEM kl_combo[]   = {KC_K, KC_L, COMBO_END};
+const uint16_t PROGMEM sd_combo[]   = {KC_S, KC_D, COMBO_END};
 const uint16_t PROGMEM we_combo[]   = {KC_W, KC_E, COMBO_END};
 const uint16_t PROGMEM apos_combo[] = {KC_COMM, KC_DOT, COMBO_END};
 
@@ -74,21 +63,13 @@ combo_t key_combos[] = {
 };
 
 /* clang-format off */
-// Hands for Chordal Hold. '*' exempts the bottom row, thumbs included.
-const char chordal_hold_layout[MATRIX_ROWS][MATRIX_COLS] PROGMEM = LAYOUT_planck_2x2u(
-    'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
-    'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
-    'L', 'L', 'L', 'L', 'L', 'L', 'R', 'R', 'R', 'R', 'R', 'R',
-    '*', '*', '*', '*',   '*',      '*',   '*', '*', '*', '*'
-);
-
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 [_BASE] = LAYOUT_planck_2x2u(
     MAC_SHOT, KC_Q,   KC_W,    KC_E,    KC_R,    KC_T,    KC_Y,    KC_U,    KC_I,    KC_O,    KC_P,    NO_ARNG,
-    APP_NEXT, HM_A,   HM_S,    HM_D,    HM_F,    KC_G,    KC_H,    HM_J,    HM_K,    HM_L,    HM_OSTR, NO_AE,
+    APP_NEXT, KC_A,   KC_S,    KC_D,    KC_F,    KC_G,    KC_H,    KC_J,    KC_K,    KC_L,    NO_OSTR, NO_AE,
     KC_LSFT, KC_Z,    KC_X,    KC_C,    KC_V,    KC_B,    KC_N,    KC_M,    KC_COMM, KC_DOT,  NO_MINS, KC_RSFT,
-    MAC_PSTE, MAC_COPY, XXXXXXX, XXXXXXX,    NUM,              TYP_SPC,      FN,      XXXXXXX, XXXXXXX, XXXXXXX
+    MAC_PSTE, KC_LCTL, KC_LALT, KC_LGUI,     NUM,              TYP_SPC,      FN,      KC_RGUI, KC_RALT, KC_RCTL
 ),
 
 [_NUM] = LAYOUT_planck_2x2u(
@@ -123,54 +104,6 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
 layer_state_t layer_state_set_user(layer_state_t state) {
     return update_tri_layer_state(state, _NUM, _TYPO, _ADJUST);
-}
-
-// Flow Tap: keys that count as "typing", including å ø æ
-bool is_flow_tap_key(uint16_t keycode) {
-    if ((get_mods() & (MOD_MASK_CG | MOD_BIT_LALT)) != 0) {
-        return false; // not during shortcuts
-    }
-    switch (get_tap_keycode(keycode)) {
-        case KC_SPC:
-        case KC_A ... KC_Z:
-        case NO_ARNG:
-        case NO_OSTR:
-        case NO_AE:
-        case KC_COMM:
-        case KC_DOT:
-        case NO_MINS:
-            return true;
-    }
-    return false;
-}
-
-// Only the home row mods use Flow Tap; the thumb layer keys are exempt
-uint16_t get_flow_tap_term(uint16_t keycode, keyrecord_t *record, uint16_t prev_keycode) {
-    switch (keycode) {
-        case HM_F:
-        case HM_J:
-            // Right after Space, let Shift work at once for capitals
-            if (get_tap_keycode(prev_keycode) == KC_SPC) {
-                return 0;
-            }
-            // fall through
-        case HM_A:
-        case HM_S:
-        case HM_D:
-        case HM_K:
-        case HM_L:
-        case HM_OSTR:
-            // Never on a thumb layer, so home row Shift works there at once
-            if (get_highest_layer(layer_state) == _BASE && is_flow_tap_key(prev_keycode)) {
-                return FLOW_TAP_TERM;
-            }
-    }
-    return 0;
-}
-
-// Chords on home row mods fire only when tapped, so holding them gives the mods
-bool get_combo_must_tap(uint16_t combo_index, combo_t *combo) {
-    return combo->keycode == KC_TAB || combo->keycode == KC_ENT;
 }
 
 // App switcher: Command stays down between steps, so the keys can walk
