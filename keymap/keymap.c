@@ -54,8 +54,10 @@ const uint16_t PROGMEM sd_combo[]   = {KC_S, KC_D, COMBO_END};
 const uint16_t PROGMEM we_combo[]   = {KC_W, KC_E, COMBO_END};
 const uint16_t PROGMEM apos_combo[] = {KC_COMM, KC_DOT, COMBO_END};
 
+enum combo_events { CMB_BSPC };
+
 combo_t key_combos[] = {
-    COMBO(io_combo, KC_BSPC),
+    [CMB_BSPC] = COMBO_ACTION(io_combo),
     COMBO(kl_combo, KC_ENT),
     COMBO(sd_combo, KC_TAB),
     COMBO(we_combo, KC_ESC),
@@ -116,6 +118,22 @@ static void app_switch_end(void) {
     if (app_switching) {
         app_switching = false;
         unregister_code(KC_LGUI);
+    }
+}
+
+// I+O: Backspace, or delete word (Option+Backspace) while Space is held (Typo layer)
+static uint16_t bspc_code = KC_NO;
+
+void process_combo_event(uint16_t combo_index, bool pressed) {
+    if (combo_index != CMB_BSPC) {
+        return;
+    }
+    if (pressed) {
+        app_switch_end();
+        bspc_code = layer_state_is(_TYPO) ? A(KC_BSPC) : KC_BSPC;
+        register_code16(bspc_code);
+    } else {
+        unregister_code16(bspc_code);
     }
 }
 
