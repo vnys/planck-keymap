@@ -11,6 +11,15 @@ fi
 dest="$QMK_HOME/keyboards/planck/rev7/keymaps/vnys"
 mkdir -p "$dest"
 cp "$here"/keymap/* "$dest/"
-target="planck/rev7:vnys"
-[ "${1:-}" = "flash" ] && target="$target:flash"
-make -C "$QMK_HOME" "$target"
+if command -v qmk >/dev/null 2>&1; then
+  export QMK_HOME
+  if [ "${1:-}" = "flash" ]; then
+    qmk flash -kb planck/rev7 -km vnys
+  else
+    qmk compile -kb planck/rev7 -km vnys
+  fi
+else
+  target="planck/rev7:vnys"
+  [ "${1:-}" = "flash" ] && target="$target:flash"
+  make -C "$QMK_HOME" "$target"
+fi
